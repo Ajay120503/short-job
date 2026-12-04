@@ -15,6 +15,8 @@ const Post = require('./models/Post');
 const JobPost = require('./models/JobPost');
 const Story = require('./models/Story');
 const LoginRecord = require('./models/LoginRecord');
+const Notification = require('./models/Notification');
+const { sendNotificationEmail } = require('./utils/notificationEmail');
 const { runFakeDetectionRuleOnly } = require('./utils/fakeDetectionRuleOnly');
 const { extractTextFromImages, getContentImageSources } = require('./utils/ocrModeration');
 const { getAdminSettings } = require('./utils/adminSettings');
@@ -127,6 +129,15 @@ const runAutoModerationPass = async () => {
         };
         await item.save();
         await syncAutoModerationLinks(config.type, item);
+        if (settings.notifyCreators) {
+          const notification = await Notification.create({
+            recipient: item[config.populate]?._id || item[config.populate],
+            type: result.approved ? 'content_approved' : 'content_rejected',
+            message: `Your ${config.type} was ${item.status}.${result.reason ? ` Reason: ${result.reason}` : ''}`,
+            link: config.type === 'job' ? `/jobs/${item._id}` : config.type === 'post' ? `/post/${item._id}` : '/feed',
+          });
+          await sendNotificationEmail(notification);
+        }
       } catch (error) {
         console.error(`Auto moderation failed for ${config.type} ${item._id}:`, error.message);
       }

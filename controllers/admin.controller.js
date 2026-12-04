@@ -8,6 +8,7 @@ const Conversation = require('../models/Conversation');
 const Message = require('../models/Message');
 const Comment = require('../models/Comment');
 const Notification = require('../models/Notification');
+const { sendNotificationEmail } = require('../utils/notificationEmail');
 const { deleteFromCloudinary } = require('../middlewares/upload.middleware');
 const { collectUserCloudinaryAssets, deleteCloudinaryAssets } = require('../utils/cloudinaryCleanup');
 const { getIO } = require('../config/socket');
@@ -64,16 +65,20 @@ const notifyModerationDecision = async ({ type, content, config, status, reason 
     link: getContentLink(type, content),
   });
 
-  const io = getIO();
-  io.to(recipient.toString()).emit('notification', {
-    _id: notification._id,
-    type: notification.type,
-    message: notification.message,
-    link: notification.link,
-    isRead: false,
-    createdAt: notification.createdAt,
-    silentToast: recipient.toString() === content.moderationMeta?.reviewedBy?.toString(),
-  });
+  await sendNotificationEmail(notification);
+
+  try {
+    const io = getIO();
+    io.to(recipient.toString()).emit('notification', {
+      _id: notification._id,
+      type: notification.type,
+      message: notification.message,
+      link: notification.link,
+      isRead: false,
+      createdAt: notification.createdAt,
+      silentToast: recipient.toString() === content.moderationMeta?.reviewedBy?.toString(),
+    });
+  } catch { /* The in-app notification remains available without a socket. */ }
 };
 
 const syncLinkedJobFeedPost = async (type, content, status, moderationMeta) => {

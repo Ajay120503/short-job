@@ -2,6 +2,7 @@ const JobPost = require('../models/JobPost');
 const Post = require('../models/Post');
 const Application = require('../models/Application');
 const Notification = require('../models/Notification');
+const { sendNotificationEmail } = require('../utils/notificationEmail');
 const User = require('../models/User');
 const { getIO } = require('../config/socket');
 const { uploadToCloudinary, deleteFromCloudinary } = require('../middlewares/upload.middleware');
@@ -1152,23 +1153,29 @@ const applyToJob = async (req, res) => {
     job.applicants.push(req.user._id);
     await job.save();
 
-    // Notify job poster
-    await Notification.create({
-      recipient: job.postedBy,
-      sender: req.user._id,
-      type: 'job_applied',
-      message: `${req.user.name} applied for your job: ${job.title}`,
-      link: `/jobs/${job._id}`,
-    });
-
     try {
-      const io = getIO();
-      io.to(job.postedBy.toString()).emit('notification', {
+      // Notify job poster
+      const notification = await Notification.create({
+        recipient: job.postedBy,
+        sender: req.user._id,
         type: 'job_applied',
         message: `${req.user.name} applied for your job: ${job.title}`,
         link: `/jobs/${job._id}/applicants`,
       });
-    } catch (socketErr) {}
+
+      await sendNotificationEmail(notification);
+
+      try {
+        const io = getIO();
+        io.to(job.postedBy.toString()).emit('notification', {
+          type: 'job_applied',
+          message: `${req.user.name} applied for your job: ${job.title}`,
+          link: `/jobs/${job._id}/applicants`,
+        });
+      } catch (socketErr) {}
+    } catch {
+      console.warn('Application notification failed; the application was saved.');
+    }
 
     res.status(201).json({ success: true, application });
   } catch (error) {
@@ -1251,23 +1258,29 @@ const updateApplicationStatus = async (req, res) => {
     application.notes = req.body.notes || application.notes;
     await application.save();
 
-    // Notify applicant
-    await Notification.create({
-      recipient: application.applicant,
-      sender: req.user._id,
-      type: 'application_status',
-      message: `Your application for "${application.jobPost.title}" has been ${status}.`,
-      link: `/jobs/${application.jobPost._id}`,
-    });
-
     try {
-      const io = getIO();
-      io.to(application.applicant.toString()).emit('notification', {
+      // Notify applicant
+      const notification = await Notification.create({
+        recipient: application.applicant,
+        sender: req.user._id,
         type: 'application_status',
-        message: `Your application status updated to: ${status}`,
+        message: `Your application for "${application.jobPost.title}" has been ${status}.`,
         link: `/jobs/${application.jobPost._id}`,
       });
-    } catch (socketErr) {}
+
+      await sendNotificationEmail(notification);
+
+      try {
+        const io = getIO();
+        io.to(application.applicant.toString()).emit('notification', {
+          type: 'application_status',
+          message: `Your application status updated to: ${status}`,
+          link: `/jobs/${application.jobPost._id}`,
+        });
+      } catch (socketErr) {}
+    } catch {
+      console.warn('Application notification failed; the application was saved.');
+    }
 
     const populatedApplication = await Application.findById(application._id)
       .populate(
