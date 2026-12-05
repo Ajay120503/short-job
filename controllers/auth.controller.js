@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const { validationResult } = require('express-validator');
 const User = require('../models/User');
 const Post = require('../models/Post');
+const Story = require('../models/Story');
 const Comment = require('../models/Comment');
 const Application = require('../models/Application');
 const JobPost = require('../models/JobPost');
@@ -777,6 +778,10 @@ const refreshToken = async (req, res) => {
 // @route   DELETE /api/auth/me
 const deleteAccount = async (req, res) => {
   try {
+    if (req.user.isSuperAdmin) {
+      return res.status(403).json({ message: 'Super admin accounts cannot be deleted.' });
+    }
+
     const userId = req.user._id;
     const userJobIds = await JobPost.find({ postedBy: userId }).distinct('_id');
     const conversationIds = await Conversation.find({ participants: userId }).distinct('_id');
