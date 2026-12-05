@@ -228,6 +228,8 @@ const userSchema = new mongoose.Schema(
     isAdmin: { type: Boolean, default: false },
     isSuperAdmin: { type: Boolean, default: false },
     isBlocked: { type: Boolean, default: false },
+    fakeJobIds: { type: [{ type: mongoose.Schema.Types.ObjectId }], default: [], select: false },
+    fakeJobStrikeCount: { type: Number, default: 0, min: 0 },
     blockedAt: Date,
     blockedReason: String,
     adminNotes: { type: String, maxlength: [2000, 'Admin notes cannot exceed 2000 characters'], default: '' },

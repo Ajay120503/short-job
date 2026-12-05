@@ -90,7 +90,7 @@ const authMiddleware = async (req, res, next) => {
               adminNotes: blockedUser.adminNotes,
             }
           : null,
-        contact: 'support@ShortJob.in',
+        contact: 'ajaykandhare0503@gmail.com',
       });
     }
     if (error.statusCode) {

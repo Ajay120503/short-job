@@ -14,6 +14,7 @@ const adminSettingsSchema = new mongoose.Schema(
     manualReviewWindowMinutes: { type: Number, default: 1440, min: 1, max: 10080 },
     requireRejectReason: { type: Boolean, default: true },
     notifyCreators: { type: Boolean, default: true },
+    autoBlockFakeJobs: { type: Boolean, default: false },
     autoBlockThreshold: { type: Number, default: 3, min: 1, max: 50 },
     emailNotifications: { type: Boolean, default: true },
     loginAuditEnabled: { type: Boolean, default: true },

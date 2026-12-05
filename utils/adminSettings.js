@@ -8,6 +8,7 @@ const DEFAULT_ADMIN_SETTINGS = {
   manualReviewWindowMinutes: 1440,
   requireRejectReason: true,
   notifyCreators: true,
+  autoBlockFakeJobs: false,
   autoBlockThreshold: 3,
   emailNotifications: true,
   loginAuditEnabled: true,
@@ -29,12 +30,13 @@ const clampNumber = (value, fallback, min, max) => {
 const normalizeSettings = (settings = {}) => ({
   ...DEFAULT_ADMIN_SETTINGS,
   ...settings,
-  autoBlockThreshold: clampNumber(
+  autoBlockFakeJobs: settings.autoBlockFakeJobs === true,
+  autoBlockThreshold: Math.floor(clampNumber(
     settings.autoBlockThreshold,
     DEFAULT_ADMIN_SETTINGS.autoBlockThreshold,
     1,
     50
-  ),
+  )),
   manualReviewWindowMinutes: clampNumber(
     settings.manualReviewWindowMinutes,
     DEFAULT_ADMIN_SETTINGS.manualReviewWindowMinutes,
@@ -125,9 +127,8 @@ const applyInitialRuleModeration = async (contentData, type, moderationState = n
   const state = moderationState || await getInitialModerationState(type);
   const typeKey = contentTypeKeyMap[type];
   const rulesEnabled = Boolean(
-    settings.contentModerationRules &&
-      typeKey &&
-      settings.moderationContentTypes?.[typeKey] !== false
+    (type === 'job' && settings.autoBlockFakeJobs) ||
+    (settings.contentModerationRules && typeKey && settings.moderationContentTypes?.[typeKey] !== false)
   );
 
   if (!rulesEnabled) {

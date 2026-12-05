@@ -4,6 +4,7 @@ const Application = require('../models/Application');
 const Notification = require('../models/Notification');
 const { sendNotificationEmail } = require('../utils/notificationEmail');
 const User = require('../models/User');
+const { enforceFakeJobLimit } = require('../utils/fakeJobEnforcement');
 const { getIO } = require('../config/socket');
 const { uploadToCloudinary, deleteFromCloudinary } = require('../middlewares/upload.middleware');
 const { getInitialModerationState, applyInitialRuleModeration } = require('../utils/adminSettings');
@@ -779,6 +780,7 @@ const createJob = async (req, res) => {
 
     const job = await JobPost.create(jobData);
     jobCreated = true;
+    await enforceFakeJobLimit(job, moderatedState.moderationResult);
     const populatedJob = await JobPost.findById(job._id)
       .populate('postedBy', 'name profilePic role category institutionName openToOpportunities badges isAdmin isSuperAdmin lastActiveAt activeDays followers profileThemeVariant') || job;
 
@@ -1024,6 +1026,7 @@ const updateJob = async (req, res) => {
     job.status = moderatedState.status;
     job.moderationMeta = moderatedState.moderationMeta;
     await job.save();
+    await enforceFakeJobLimit(job, moderatedState.moderationResult);
 
     // Keep linked feed post text in sync with job title
     await Post.updateMany(

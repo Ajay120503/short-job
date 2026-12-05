@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const { enforceFakeJobLimit } = require('../utils/fakeJobEnforcement');
 const Post = require('../models/Post');
 const JobPost = require('../models/JobPost');
 const Story = require('../models/Story');
@@ -268,6 +269,7 @@ const unblockUser = async (req, res) => {
     if (respondIfDenied(res, permission)) return;
 
     user.isBlocked = false;
+    user.fakeJobStrikeCount = 0;
     user.blockedAt = null;
     user.blockedReason = null;
     await user.save();
@@ -786,6 +788,8 @@ const runContentRuleCheck = async (req, res) => {
 
     await content.save();
     await syncLinkedJobFeedPost(type, content, content.status, content.moderationMeta);
+
+    if (type === 'job') await enforceFakeJobLimit(content, result);
 
     const settings = await readAdminSettings();
     if (settings.notifyCreators && previousStatus !== content.status) {

@@ -17,6 +17,7 @@ const Story = require('./models/Story');
 const LoginRecord = require('./models/LoginRecord');
 const Notification = require('./models/Notification');
 const { sendNotificationEmail } = require('./utils/notificationEmail');
+const { enforceFakeJobLimit } = require('./utils/fakeJobEnforcement');
 const { runFakeDetectionRuleOnly } = require('./utils/fakeDetectionRuleOnly');
 const { extractTextFromImages, getContentImageSources } = require('./utils/ocrModeration');
 const { getAdminSettings } = require('./utils/adminSettings');
@@ -128,6 +129,7 @@ const runAutoModerationPass = async () => {
           autoReviewedAt: new Date(),
         };
         await item.save();
+        if (config.type === 'job') await enforceFakeJobLimit(item, result);
         await syncAutoModerationLinks(config.type, item);
         if (settings.notifyCreators) {
           const notification = await Notification.create({
